@@ -84,6 +84,12 @@ async function micTest(){
  const r=await hear({delay:150,onInterim:t=>{if($('#micTestOut'))out.textContent=`🎙️ “${t}”`}});
  if(!$('#micTestOut'))return;b.textContent='🎤 Test my microphone';
  const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'this browser';
- out.innerHTML=r.alts?`✅ It heard: <b>“${esc(r.alts[0])}”</b><br>The microphone works in ${br}${r.local?' (on-device)':''}.`
-  :`❌ ${esc(srErrorText(r.error))}<br><span style="opacity:.7">Error code: ${esc(r.error)} · ${br}</span>`;
+ const brName=isBrave?'Brave':br;
+ out.innerHTML=r.alts?`✅ It heard: <b>“${esc(r.alts[0])}”</b><br>The microphone works in ${brName}${r.local?' (on-device)':''}.`
+  :`❌ ${esc(srErrorText(r.error))}<br><span style="opacity:.7">Error code: ${esc(r.error)} · ${brName}</span>`+
+   (r.error==='network'?`<br><b>Speaking exercises will use keyboard dictation for now.</b>`+(canCheckLocal()&&!localSR?`<button class="sbtn" id="bTryLocal">🔒 Try on-device recognition instead</button>`:''):'');
+ const tl=$('#bTryLocal');if(tl)tl.onclick=async()=>{tl.textContent='Checking…';let st=await checkLocalSR();
+  if(st==='downloadable'||st==='downloading'){tl.textContent='Downloading French model…';const ok=await installLocalSR();st=ok?'available':'unavailable'}
+  if(st==='available'){S.srLocal=true;save();toast('✅ On-device recognition ready. Testing again…');micTest()}
+  else{tl.remove();out.innerHTML+=`<br>On-device French recognition isn't available in this browser.`}};
 }

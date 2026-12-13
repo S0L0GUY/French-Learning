@@ -33,6 +33,7 @@ async function playScene(el,it){
 /* ---------- shadowing: hear a line, then repeat it out loud ---------- */
 async function shadowScene(el,it){
  if(!hasSR()){toast('Shadowing needs Chrome, Edge or Safari');return}
+ if(S.srNet){toast(isBrave?'Shadowing doesn\'t work in Brave. Try Chrome, Edge or Safari':'The mic couldn\'t reach its speech service. Test it in ⚙️');return}
  if(!speakingOn()){toast('Speaking is off or paused (see ⚙️)');return}
  if(el.querySelector('.shadowbar'))return;
  stopSpeech();const token={};el._token=token;const s=it.scene;el.querySelector('.stage').innerHTML='';

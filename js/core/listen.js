@@ -64,12 +64,20 @@ function listenOnce(opts){
 /* listen, and if on-device recognition fails, quietly retry with the normal recognizer */
 async function hear(opts){
  let r=await listenOnce(opts);
+ noteSRResult(r);
  if(r.error&&r.local&&!['aborted','no-speech','not-allowed'].includes(r.error)){localSR=false;S.srLocalReady=false;save();r=await listenOnce({...(opts||{}),forceCloud:true})}
  return r;
 }
 const isListening=()=>!!currentStop;
 function finishListening(){if(currentStop)currentStop()}     // stop and keep what was heard
 function stopListening(){if(currentAbort)currentAbort()}      // cancel (skip / leave the card)
+
+/* Brave (and some other Chromium browsers) expose the speech API but block the
+   online service it needs, so it always fails with a 'network' error. */
+let isBrave=false;
+try{if(navigator.brave&&navigator.brave.isBrave)navigator.brave.isBrave().then(v=>{isBrave=!!v}).catch(()=>{})}catch(e){}
+/* remember that the online recognizer can't be reached, so speaking switches to keyboard dictation */
+function noteSRResult(r){if(r&&r.error==='network'&&!r.local){S.srNet=true;save()}else if(r&&r.alts){if(S.srNet){S.srNet=false;save()}}}
 
 /* friendly explanation for each browser error */
 function srErrorText(err){
@@ -78,7 +86,8 @@ function srErrorText(err){
   'not-allowed':'The microphone is blocked. Allow microphone access for this site in your browser settings, then try again.',
   'service-not-allowed':'Speech recognition is turned off on this device. On iPhone: Settings › Siri: turn Siri or Dictation on. Or use keyboard dictation.',
   'audio-capture':'No microphone found, or another app (call, recorder, Bluetooth headset) is using it.',
-  'network':"Your browser's speech service needs an internet connection. Check your connection and try again.",
+  'network':isBrave?"Brave blocks the online speech service that this feature needs, so the mic can't work in Brave. Use Chrome, Edge or Safari for speaking, or use keyboard dictation."
+   :"Your browser couldn't reach its online speech service. This usually happens in Brave, Opera, Vivaldi or Arc, or when a VPN, ad-blocker or school/work network blocks it. Try Chrome, Edge or Safari, or use keyboard dictation.",
   'language-not-supported':'Your device can\'t recognize French yet. Add French to your dictation/keyboard languages, or use keyboard dictation.',
   'start-failed':'The microphone couldn\'t start. Wait a second and tap again.',
   'unsupported':"This browser can't listen. Use Chrome, Edge or Safari, or keyboard dictation."

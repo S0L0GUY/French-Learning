@@ -134,7 +134,7 @@ function finishMatch(el,q,miss){
 /* Uses the browser's speech-to-text when it has one; otherwise (or on request) the
    phone/computer keyboard's own dictation mic. Skipping never adds or removes points. */
 function renderSpeak(el,q,box){
- const p=q.p;let tries=0;const kbd=q.kbd||!hasSR();
+ const p=q.p;let tries=0;if(q.kbd==null&&S.srNet)q.kbd=true;const kbd=q.kbd||!hasSR();
  box.innerHTML=`<div class="qtitle">${esc(q.title)}</div><div class="qbig wordfb">${nb(p.fr)}</div><div class="qsub">“${esc(p.en)}”</div>
   ${kbd?`<button class="speakbig sm" style="margin:14px auto 0;display:grid" aria-label="Hear it first">🔊</button>
     <input class="tin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tap 🎤 on your keyboard, then say it" aria-label="Dictate your answer">
@@ -144,13 +144,14 @@ function renderSpeak(el,q,box){
   <div class="feedback" aria-live="polite"></div>
   <button class="skipnow">🙊 Can't speak right now · skip</button>
   <div class="skipnote">No points added or lost</div>
-  <div class="spklinks">${!kbd?'<button data-kbd>⌨️ Use keyboard dictation instead</button>':''}<button data-pause>Hide speaking for 1 hour</button></div>`;
+  <div class="spklinks">${!kbd?'<button data-kbd>⌨️ Use keyboard dictation instead</button>':hasSR()?'<button data-mic>🎤 Try the microphone again</button>':''}<button data-pause>Hide speaking for 1 hour</button></div>`;
  const heard=box.querySelector('.heard'),fb=box.querySelector('.feedback'),wfb=box.querySelector('.wordfb');
  box.querySelector('.speakbig').onclick=()=>speak(p.fr,p.lvl);
  const skip=()=>{stopListening();q.answered=true;q.skipped=true;next()};
  box.querySelector('.skipnow').onclick=skip;
  box.querySelector('[data-pause]').onclick=()=>{S.speakPauseUntil=Date.now()+3600e3;save();toast('🙊 No speaking exercises for 1 hour');skip()};
  const kb=box.querySelector('[data-kbd]');if(kb)kb.onclick=()=>{stopListening();q.kbd=true;renderSpeak(el,q,box)};
+ const mb=box.querySelector('[data-mic]');if(mb)mb.onclick=()=>{q.kbd=false;S.srNet=false;save();renderSpeak(el,q,box)};
  const judge=alts=>{
   const r=scoreSpeech(p.fr,alts);wfb.innerHTML=wordsHTML(r.words);
   heard.textContent=`Heard: “${r.text}”`;
@@ -158,6 +159,7 @@ function renderSpeak(el,q,box){
   else if(++tries<2){fb.innerHTML='Not quite. The red words need work. Listen 🔊 and try again!'}
   else{q.answered=true;phraseDone(el,q,false)}
  };
+ if(kbd&&q.netNote)heard.textContent=q.netNote;
  if(kbd){const inp=box.querySelector('.tin');const go=()=>{if(q.answered||!inp.value.trim())return;judge([inp.value]);if(!q.answered){inp.value='';}else{inp.disabled=true;const t=box.querySelector('.tgo');if(t)t.remove()}};
   box.querySelector('.tgo').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};return}
  const mic=box.querySelector('.mic');
@@ -171,6 +173,7 @@ function renderSpeak(el,q,box){
   if(q.answered||!el.isConnected)return;
   if(r.alts&&r.alts.length)return judge(r.alts);
   if(r.error==='aborted')return;
+  if(r.error==='network'){q.kbd=true;q.netNote='🎤 The mic can\'t reach its speech service here, so use your keyboard\'s 🎤 dictation instead. '+(isBrave?'(Brave blocks it.)':'');renderSpeak(el,q,box);return}
   heard.textContent=srErrorText(r.error);
  };
 }
