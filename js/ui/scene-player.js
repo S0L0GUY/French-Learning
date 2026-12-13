@@ -52,12 +52,12 @@ async function shadowScene(el,it){
   let tries=0,ok=false;
   while(!ok&&tries<2&&!skipLine&&el._token===token){
    txt.textContent='🎤 Your turn: say it!';b.classList.add('yourturn');
-   const r=await hear();b.classList.remove('yourturn');
+   const r=await hear({onInterim:t=>{txt.textContent=`🎙️ “${t}”`}});b.classList.remove('yourturn');
    if(el._token!==token)return;if(skipLine)break;
    if(r.alts&&r.alts.length){const sc=scoreSpeech(fr,r.alts);b.querySelector('.fr').innerHTML=wordsHTML(sc.words);ok=sc.pass;tries++;
     if(!ok&&tries<2){txt.textContent='Almost! Listen again…';await speak(fr,s.lvl,s.chars[who],who)}}
-   else if(r.error==='not-allowed'||r.error==='service-not-allowed'){el._token=null;end('Microphone blocked: allow it in your browser to shadow');return}
-   else{tries++;txt.textContent="Didn't catch that…";await wait(700)}
+   else if(['not-allowed','service-not-allowed','audio-capture','language-not-supported','network','unsupported'].includes(r.error)){el._token=null;end(srErrorText(r.error));return}
+   else{tries++;txt.textContent="Didn't catch that…";await wait(900)}
   }
   if(el._token!==token)return;
   if(ok){passed++;b.classList.add('passed');S.xp+=2;

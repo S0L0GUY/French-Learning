@@ -20,29 +20,70 @@ async function installLocalSR(){
  try{const ok=await C.install({langs:['fr-FR'],processLocally:true});if(ok){localSR=true;S.srLocalReady=true;save()}return ok}catch(e){return false}
 }
 
-let currentRec=null;
-function listenOnce(forceCloud){
+/* ---------- listening: tap to talk, tap (or pause) to finish ----------
+   continuous + interim results so a short pause doesn't cut you off, a short wait
+   after the app's own voice so it isn't recorded, and one silent restart if the
+   browser stops instantly (a common mobile glitch). */
+let currentRec=null,currentStop=null,currentAbort=null;
+function listenOnce(opts){
+ opts=opts||{};
  return new Promise(res=>{
   const C=SRClass();if(!C)return res({error:'unsupported'});
+  let rec,done=false,lastErr=null,finalTxt='',interimTxt='',alts=[],heardAny=false,restarts=0,startedAt=0,userStopped=false;
+  let silenceT=null,maxT=null;
+  const fin=r=>{if(done)return;done=true;clearTimeout(silenceT);clearTimeout(maxT);currentRec=currentStop=currentAbort=null;res(r)};
+  const text=()=>(finalTxt+' '+interimTxt).replace(/\s+/g,' ').trim();
+  const softStop=()=>{userStopped=true;try{rec&&rec.stop()}catch(e){fin(result())}};
+  const result=()=>{const t=text();if(t){const list=[t,...alts.filter(a=>a&&a!==t)];return{alts:list,local:!!(rec&&rec.processLocally)}}return{error:lastErr||'no-speech',local:!!(rec&&rec.processLocally)}};
+  const start=()=>{
+   rec=new C();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=5;
+   if(!opts.forceCloud&&localSR&&S.srLocal!==false)try{rec.processLocally=true}catch(e){}
+   rec.onresult=e=>{
+    heardAny=true;let f='',i='';
+    for(let k=0;k<e.results.length;k++){const r=e.results[k];if(r.isFinal===false)i+=' '+r[0].transcript;else f+=' '+r[0].transcript}
+    finalTxt=f;interimTxt=i;
+    if(e.results.length===1&&e.results[0].isFinal!==false){alts=[...e.results[0]].map(x=>x.transcript)}
+    if(opts.onInterim)opts.onInterim(text());
+    clearTimeout(silenceT);silenceT=setTimeout(softStop,interimTxt?2200:1300);   // finish after a pause
+   };
+   rec.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech')lastErr=e.error;else if(e.error==='aborted'&&!userStopped)lastErr=lastErr||'aborted'};
+   rec.onend=()=>{
+    const quick=performance.now()-startedAt<1200;
+    if(!done&&!heardAny&&!userStopped&&quick&&restarts<1&&!lastErr){restarts++;try{start()}catch(e){fin(result())}return}
+    fin(result());
+   };
+   startedAt=performance.now();
+   try{rec.start();currentRec=rec}catch(e){lastErr='start-failed';fin(result())}
+  };
+  currentStop=softStop;currentAbort=()=>{userStopped=true;lastErr='aborted';try{rec&&rec.abort()}catch(e){}fin({error:'aborted'})};
+  maxT=setTimeout(softStop,15000);
   stopSpeech();
-  const rec=new C();rec.lang='fr-FR';rec.interimResults=false;rec.maxAlternatives=5;rec.continuous=false;
-  const local=!forceCloud&&localSR&&S.srLocal!==false;
-  if(local)try{rec.processLocally=true}catch(e){}
-  let done=false;const fin=r=>{if(!done){done=true;currentRec=null;res(r)}};
-  rec.onresult=e=>fin({alts:[...e.results[0]].map(r=>r.transcript),local});
-  rec.onerror=e=>fin({error:e.error,local});
-  rec.onend=()=>fin({error:'no-speech',local});
-  currentRec=rec;
-  try{rec.start()}catch(e){fin({error:'start-failed'})}
+  setTimeout(()=>{if(!done)start()},opts.delay==null?450:opts.delay);   // let the app's own voice finish first
  });
 }
 /* listen, and if on-device recognition fails, quietly retry with the normal recognizer */
-async function hear(){
- let r=await listenOnce(false);
- if(r.error&&r.local&&r.error!=='aborted'&&r.error!=='no-speech'&&r.error!=='not-allowed'){localSR=false;S.srLocalReady=false;save();r=await listenOnce(true)}
+async function hear(opts){
+ let r=await listenOnce(opts);
+ if(r.error&&r.local&&!['aborted','no-speech','not-allowed'].includes(r.error)){localSR=false;S.srLocalReady=false;save();r=await listenOnce({...(opts||{}),forceCloud:true})}
  return r;
 }
-function stopListening(){try{if(currentRec)currentRec.abort()}catch(e){}}
+const isListening=()=>!!currentStop;
+function finishListening(){if(currentStop)currentStop()}     // stop and keep what was heard
+function stopListening(){if(currentAbort)currentAbort()}      // cancel (skip / leave the card)
+
+/* friendly explanation for each browser error */
+function srErrorText(err){
+ return ({
+  'no-speech':"Didn't hear anything. Tap the mic, then speak clearly and close to the phone.",
+  'not-allowed':'The microphone is blocked. Allow microphone access for this site in your browser settings, then try again.',
+  'service-not-allowed':'Speech recognition is turned off on this device. On iPhone: Settings › Siri: turn Siri or Dictation on. Or use keyboard dictation.',
+  'audio-capture':'No microphone found, or another app (call, recorder, Bluetooth headset) is using it.',
+  'network':"Your browser's speech service needs an internet connection. Check your connection and try again.",
+  'language-not-supported':'Your device can\'t recognize French yet. Add French to your dictation/keyboard languages, or use keyboard dictation.',
+  'start-failed':'The microphone couldn\'t start. Wait a second and tap again.',
+  'unsupported':"This browser can't listen. Use Chrome, Edge or Safari, or keyboard dictation."
+ })[err]||`The microphone stopped (${err}). Tap to try again, or use keyboard dictation.`;
+}
 
 /* ---------- scoring what was heard ---------- */
 const spokenWords=s=>s.split(/\s+/).filter(w=>w&&!/^[!?:;….,«»"“”]+$/.test(w));
@@ -59,6 +100,8 @@ function scoreSpeech(target,alts){
   const ok=parts.every(p=>heardW.some(h=>h===p||(p.length>=4&&lev(h,p)<=1)||(h.includes("'")&&h.split("'").includes(p))||(p.includes("'")&&p.split("'").pop()===h)));
   return{w,ok}});
  const real=words.filter(x=>x.ok!==null);const ratio=real.filter(x=>x.ok).length/Math.max(1,real.length);
- return{text:best.text,sim:best.sim,words,ratio,pass:best.sim>=0.75||ratio>=0.8};
+ const missed=real.length-real.filter(x=>x.ok).length;
+ // pass = every word understood, or (5+ words) one near-miss while the whole sentence is very close
+ return{text:best.text,sim:best.sim,words,ratio,pass:missed===0||(real.length>=5&&missed===1&&best.sim>=0.85)};
 }
 const wordsHTML=words=>words.map((x,i)=>x.ok===null?(i?'\u00a0':'')+esc(x.w):(i?' ':'')+`<span class="w ${x.ok?'ok':'bad'}">${esc(x.w)}</span>`).join('');

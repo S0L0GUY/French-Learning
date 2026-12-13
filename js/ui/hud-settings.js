@@ -24,6 +24,7 @@ function renderSheet(){
   <div class="trow">🐢 Slow voice<button class="tog${S.slow?' on':''}" id="tSlow" aria-label="Slow voice"></button></div>
   <div class="trow">🎤 Speaking exercises<button class="tog${S.speakEx!==false?' on':''}" id="tSpeak" aria-label="Speaking exercises"></button></div>
   ${S.speakPauseUntil&&S.speakPauseUntil>Date.now()?`<div class="note">🙊 Speaking paused until ${new Date(S.speakPauseUntil).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}. <button class="sbtn" id="bResume">Resume speaking now</button></div>`:''}
+  ${hasSR()?'<button class="sbtn" id="bMicTest">🎤 Test my microphone</button><div class="note" id="micTestOut" aria-live="polite"></div>':''}
   <div id="srBox"></div>
   ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'<div class="note">This browser can\'t listen to your voice, so speaking exercises are skipped. Chrome, Edge and Safari support them.</div>'}
   ${!hasTTS()?'<div class="note">This browser can\'t speak text, so scenes play silently.</div>':noFr?'<div class="note">⚠️ No French voice found on this device. Add a French voice in your system speech settings for the best accent.</div>':''}
@@ -38,6 +39,7 @@ function renderSheet(){
  $('#tSpeak').onclick=()=>{S.speakEx=S.speakEx===false;save();renderSheet()};
  const br=$('#bResume');if(br)br.onclick=()=>{S.speakPauseUntil=0;save();renderSheet()};
  fillSRBox();
+ const mt=$('#bMicTest');if(mt)mt.onclick=micTest;
  $('#tSlow').onclick=()=>{S.slow=!S.slow;save();document.querySelectorAll('.rbtn.slow').forEach(b=>b.classList.toggle('on',S.slow));renderSheet()};
  $('#bCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);toast('Code copied 📋')}catch(e){$('#imp').value=code;$('#imp').select();toast('Select and copy the code below')}};
  $('#bImp').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#imp').value.trim()))));if(!s||s.v!==1)throw 0;S=Object.assign(fresh(),s);save();location.reload()}catch(e){toast('That code didn\'t work 😕')}};
@@ -72,4 +74,16 @@ async function fillSRBox(st){
  const tl=$('#tLocal');if(tl)tl.onclick=()=>{S.srLocal=S.srLocal===false;save();fillSRBox()};
  const bc=$('#bCheck');if(bc)bc.onclick=async()=>{bc.textContent='Checking…';fillSRBox(await checkLocalSR())};
  const bi=$('#bInstall');if(bi)bi.onclick=async()=>{bi.textContent='Downloading…';const ok=await installLocalSR();toast(ok?'✅ Offline French recognition ready':'Download not available right now');fillSRBox(ok?'available':'unavailable')};
+}
+
+/* microphone test: shows live what the recognizer hears, or exactly why it failed */
+async function micTest(){
+ const out=$('#micTestOut'),b=$('#bMicTest');if(!out)return;
+ if(isListening()){finishListening();return}
+ b.textContent='⏹ Tap when done';out.textContent='🎙️ Say “Bonjour, je m\'appelle…” in French';
+ const r=await hear({delay:150,onInterim:t=>{if($('#micTestOut'))out.textContent=`🎙️ “${t}”`}});
+ if(!$('#micTestOut'))return;b.textContent='🎤 Test my microphone';
+ const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'this browser';
+ out.innerHTML=r.alts?`✅ It heard: <b>“${esc(r.alts[0])}”</b><br>The microphone works in ${br}${r.local?' (on-device)':''}.`
+  :`❌ ${esc(srErrorText(r.error))}<br><span style="opacity:.7">Error code: ${esc(r.error)} · ${br}</span>`;
 }

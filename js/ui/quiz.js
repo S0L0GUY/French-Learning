@@ -140,7 +140,7 @@ function renderSpeak(el,q,box){
     <input class="tin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tap 🎤 on your keyboard, then say it" aria-label="Dictate your answer">
     <div class="heard">Use your keyboard's microphone (dictation), set to French if you can.</div><button class="tgo">Check ✓</button>`
   :`<div class="spkrow"><button class="speakbig sm" aria-label="Hear it first">🔊</button><button class="mic" aria-label="Tap, then speak">🎤</button></div>
-    <div class="heard">Tap the mic, then say the phrase</div>`}
+    <div class="heard">Tap the mic, say the phrase, then tap again (or just pause)</div>`}
   <div class="feedback" aria-live="polite"></div>
   <button class="skipnow">🙊 Can't speak right now · skip</button>
   <div class="skipnote">No points added or lost</div>
@@ -162,14 +162,16 @@ function renderSpeak(el,q,box){
   box.querySelector('.tgo').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};return}
  const mic=box.querySelector('.mic');
  mic.onclick=async()=>{
-  if(q.answered||mic.classList.contains('listening'))return;
-  mic.classList.add('listening');heard.textContent='Listening…';
-  const r=await hear();mic.classList.remove('listening');
   if(q.answered)return;
+  if(mic.classList.contains('listening')){heard.textContent='Checking…';finishListening();return}   // second tap = done
+  mic.classList.add('listening');mic.textContent='⏹';mic.setAttribute('aria-label','Tap when you are done');
+  heard.textContent='🎙️ Listening… speak now, then tap ⏹';fb.innerHTML='';
+  const r=await hear({onInterim:t=>{heard.textContent=`🎙️ “${t}”`}});
+  mic.classList.remove('listening');mic.textContent='🎤';mic.setAttribute('aria-label','Tap, then speak');
+  if(q.answered||!el.isConnected)return;
   if(r.alts&&r.alts.length)return judge(r.alts);
-  if(r.error==='not-allowed'||r.error==='service-not-allowed'){heard.textContent='The microphone is blocked. Try keyboard dictation instead, or skip.';return}
   if(r.error==='aborted')return;
-  heard.textContent=r.error==='no-speech'?"Didn't hear anything. Tap the mic and try again.":'Something went wrong. Tap the mic to try again, or use keyboard dictation.';
+  heard.textContent=srErrorText(r.error);
  };
 }
 

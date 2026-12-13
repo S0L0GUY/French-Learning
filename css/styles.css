@@ -156,7 +156,7 @@ details.nb p{margin:6px 0;font-size:14px;line-height:1.45}
 .spkrow{display:flex;gap:20px;justify-content:center;align-items:center;margin-top:18px}
 .speakbig.sm{width:60px;height:60px;font-size:26px;margin:0}
 .mic{all:unset;cursor:pointer;width:96px;height:96px;border-radius:50%;background:#ff6b8a;display:grid;place-items:center;font-size:44px;box-shadow:0 6px 0 #b8405a}
-.mic.listening{animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(255,107,138,.3)}}
+.mic.listening{animation:pulse 1s infinite;background:#e53950;font-size:38px}@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(255,107,138,.3)}}
 .heard{min-height:24px;margin-top:12px;font-size:16px;opacity:.9;text-align:center}
 .skipbtn{all:unset;cursor:pointer;display:block;margin:14px auto 0;font-size:14px;opacity:.75}
 
