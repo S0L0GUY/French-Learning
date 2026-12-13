@@ -26,11 +26,13 @@ function render(it){
    <div class="rail">
     <div class="rb"><button class="rbtn like${SC(s.id).liked?' on':''}" aria-label="Like">${SC(s.id).liked?'❤️':'🤍'}</button>Like</div>
     <div class="rb"><button class="rbtn replay" aria-label="Replay scene">🔁</button>Replay</div>
+    ${hasSR()?'<div class="rb"><button class="rbtn shadow" aria-label="Shadow: repeat each line out loud">🗣️</button>Shadow</div>':''}
     <div class="rb"><button class="rbtn slow${S.slow?' on':''}" aria-label="Slow voice">🐢</button>Slow</div>
     <div class="rb"><button class="rbtn tr" aria-label="Show all translations">🌐</button>English</div>
    </div>`;
   el.querySelectorAll('.kchip').forEach(b=>b.onclick=()=>{b.classList.add('rev');speak(b.dataset.fr,s.lvl)});
   el.querySelector('.like').onclick=e=>{const r=SC(s.id);r.liked=!r.liked;save();e.currentTarget.classList.toggle('on',r.liked);e.currentTarget.textContent=r.liked?'❤️':'🤍';if(r.liked)toast('Liked: more like this ❤️')};
+  const sh=el.querySelector('.shadow');if(sh)sh.onclick=()=>shadowScene(el,it);
   el.querySelector('.replay').onclick=()=>{const r=SC(s.id);r.replays++;for(const[fr]of s.keys){const p=P(norm(fr));p.m=Math.max(0,p.m-0.03)}save();playScene(el,it)};
   el.querySelector('.slow').onclick=()=>{S.slow=!S.slow;save();document.querySelectorAll('.rbtn.slow').forEach(b=>b.classList.toggle('on',S.slow));toast(S.slow?'🐢 Slow voice on':'Normal speed')};
   el.querySelector('.tr').onclick=e=>{const on=el.classList.toggle('all-en');e.currentTarget.classList.toggle('on',on);if(on)struggle(s,null)};
@@ -100,7 +102,8 @@ function onActivate(el){
  updateHud();save();
 }
 function onDeactivate(el){
- const it=el._item;el._token=null;stopSpeech();
+ const it=el._item;el._token=null;stopSpeech();stopListening();
+ const sb=el.querySelector('.shadowbar');if(sb){sb.remove();el.classList.remove('shadowing');it.playing=false}
  el.querySelectorAll('.actor.talk').forEach(a=>a.classList.remove('talk'));
  if(it.type==='scene'){
   const dt=performance.now()-(it.startT||0);const r=S.sc[it.scene.id];

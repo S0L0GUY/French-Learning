@@ -5,7 +5,9 @@ A Reels/Shorts-style French learning app: swipe through short animated scenes, a
 Live at **https://s0l0guy.github.io/French-Learning/**
 
 ## Features
-- **Main feed**: 227 mini-scenes across 12 CEFR levels, read aloud by your browser's French voice, plus tap-to-translate, grammar bites, quizzes and comprehension questions.
+- **Main feed**: 227 mini-scenes across 12 CEFR levels, read aloud by your browser's French voice (a different voice for each speaker), plus tap-to-translate, grammar bites and comprehension questions.
+- **Exercise types**: multiple choice, fill in the blank, typing (with accent buttons and hints), dictation, word-order tiles, matching pairs, and speaking practice.
+- **Speaking & pronunciation**: uses the browser's built-in speech-to-text (Chrome, Edge, Safari) and colors each word green or red so you see what was understood. 🗣️ *Shadow* on any scene lets you repeat each line after the speaker. Where the browser supports it, recognition runs on your device. No browser support? Use your keyboard's dictation mic instead. A *Can't speak right now* button skips without adding or removing points.
 - **Adaptive algorithm**: tracks what you get right, skip, replay or translate; reviews weak phrases; unlocks the next level at 60% mastery.
 - **Practice modes** (🎯): days of the week, months & dates, numbers (0 → 999 999 and years), and verb conjugation (17 verbs × 6 tenses).
 - Progress saves in the browser (localStorage). Use ⚙️ → *Copy my progress code* to move it to another device.
@@ -22,7 +24,8 @@ js/content/scenes-*.js     scenes, grouped by CEFR band (a1, a2, b1, b2-c1)
 js/content/grammar.js      grammar bite cards
 js/content/tips.js         pronunciation tips
 js/core/state.js           phrase index + saved progress
-js/core/speech.js          text-to-speech
+js/core/speech.js          text-to-speech (a voice per character)
+js/core/listen.js          speech-to-text + word-by-word pronunciation scoring
 js/core/algorithm.js       what to show next, quiz building, level-ups
 js/ui/cards.js             card rendering + feed scrolling
 js/ui/scene-player.js      plays a scene line by line

@@ -139,4 +139,38 @@ details.nb p{margin:6px 0;font-size:14px;line-height:1.45}
 .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
 .lgrid .gex{font-size:16px;padding:8px 12px}
 .lgrid.one{grid-template-columns:1fr}
+
+/* new exercise types */
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acc button{all:unset;cursor:pointer;min-width:30px;text-align:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.15);font-size:16px}
+.hintbtn{all:unset;cursor:pointer;font-size:14px;margin-top:10px;opacity:.85;display:inline-block}
+.qhint{font-family:ui-monospace,monospace;letter-spacing:.08em;margin-top:8px;color:var(--sun);font-size:18px}
+.built,.tiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.built{min-height:50px;padding:8px;border-radius:14px;border:2px dashed rgba(255,255,255,.35)}
+.built.ok{border-color:#3ddc84;background:rgba(61,220,132,.15)}.built.bad{border-color:#ff6b6b;background:rgba(255,107,107,.12)}
+.tile{all:unset;cursor:pointer;background:#fff;color:var(--ink);border-radius:12px;padding:8px 12px;font-size:18px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.tile.used{visibility:hidden}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.mcol{display:grid;gap:10px;align-content:start}
+.mbtn{all:unset;cursor:pointer;background:#fff;color:var(--ink);border-radius:14px;padding:12px 10px;font-size:16px;font-weight:600;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.3);line-height:1.2}
+.mbtn.sel{outline:3px solid var(--sun);outline-offset:2px}.mbtn.done{background:#3ddc84;color:#08341c;opacity:.75;cursor:default}.mbtn.bad{background:#ff6b6b;color:#fff;animation:shake .4s}
+.spkrow{display:flex;gap:20px;justify-content:center;align-items:center;margin-top:18px}
+.speakbig.sm{width:60px;height:60px;font-size:26px;margin:0}
+.mic{all:unset;cursor:pointer;width:96px;height:96px;border-radius:50%;background:#ff6b8a;display:grid;place-items:center;font-size:44px;box-shadow:0 6px 0 #b8405a}
+.mic.listening{animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(255,107,138,.3)}}
+.heard{min-height:24px;margin-top:12px;font-size:16px;opacity:.9;text-align:center}
+.skipbtn{all:unset;cursor:pointer;display:block;margin:14px auto 0;font-size:14px;opacity:.75}
+
+/* speaking & shadowing */
+.w{border-radius:4px}.w.ok{color:#5df29b}.w.bad{color:#ff9a9a;text-decoration:underline wavy}
+.bubble .w.ok{color:#14833f}.bubble .w.bad{color:#d32f2f}
+.skipnow{all:unset;cursor:pointer;display:block;width:fit-content;margin:18px auto 0;padding:11px 20px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:600;font-size:15px;text-align:center}
+.skipnote{text-align:center;font-size:12px;opacity:.7;margin-top:4px}
+.spklinks{display:flex;justify-content:center;gap:16px;margin-top:10px;flex-wrap:wrap}
+.spklinks button{all:unset;cursor:pointer;font-size:13px;opacity:.8;text-decoration:underline}
+.shadowbar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 58px);z-index:6;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:14px;font-weight:600;font-size:14px}
+.shadowbar .sbtxt{flex:1}
+.shadowbar button{all:unset;cursor:pointer;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.2);font-size:13px}
+.shadowing .head{visibility:hidden}
+.bubble.yourturn{outline:3px solid var(--sun);outline-offset:2px}
+.bubble.passed::after{content:' ✅'}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}

@@ -22,6 +22,10 @@ function renderSheet(){
   <h4>Settings</h4>
   <div class="trow">🔊 Sound<button class="tog${S.sound?' on':''}" id="tSound" aria-label="Sound"></button></div>
   <div class="trow">🐢 Slow voice<button class="tog${S.slow?' on':''}" id="tSlow" aria-label="Slow voice"></button></div>
+  <div class="trow">🎤 Speaking exercises<button class="tog${S.speakEx!==false?' on':''}" id="tSpeak" aria-label="Speaking exercises"></button></div>
+  ${S.speakPauseUntil&&S.speakPauseUntil>Date.now()?`<div class="note">🙊 Speaking paused until ${new Date(S.speakPauseUntil).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}. <button class="sbtn" id="bResume">Resume speaking now</button></div>`:''}
+  <div id="srBox"></div>
+  ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'<div class="note">This browser can\'t listen to your voice, so speaking exercises are skipped. Chrome, Edge and Safari support them.</div>'}
   ${!hasTTS()?'<div class="note">This browser can\'t speak text, so scenes play silently.</div>':noFr?'<div class="note">⚠️ No French voice found on this device. Add a French voice in your system speech settings for the best accent.</div>':''}
   <h4>Move progress to another device</h4>
   <div class="note">Progress saves automatically in this browser, so it's still here when you come back. To continue on another phone or computer, copy this code and paste it there.</div>
@@ -31,6 +35,9 @@ function renderSheet(){
   <button class="sbtn danger" id="bReset">${resetArmed?'Tap again to erase everything':'Reset all progress'}</button>
   <button class="sbtn" id="bClose">Close</button>`;
  $('#tSound').onclick=()=>{S.sound=!S.sound;if(!S.sound)stopSpeech();save();renderSheet()};
+ $('#tSpeak').onclick=()=>{S.speakEx=S.speakEx===false;save();renderSheet()};
+ const br=$('#bResume');if(br)br.onclick=()=>{S.speakPauseUntil=0;save();renderSheet()};
+ fillSRBox();
  $('#tSlow').onclick=()=>{S.slow=!S.slow;save();document.querySelectorAll('.rbtn.slow').forEach(b=>b.classList.toggle('on',S.slow));renderSheet()};
  $('#bCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);toast('Code copied 📋')}catch(e){$('#imp').value=code;$('#imp').select();toast('Select and copy the code below')}};
  $('#bImp').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#imp').value.trim()))));if(!s||s.v!==1)throw 0;S=Object.assign(fresh(),s);save();location.reload()}catch(e){toast('That code didn\'t work 😕')}};
@@ -53,3 +60,16 @@ function setLevel(l){
 function openSheet(){resetArmed=false;renderSheet();$('#sheet').classList.add('open')}
 function closeSheet(){$('#sheet').classList.remove('open')}
 $('#gear').onclick=openSheet;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+
+/* on-device speech recognition (checked only when the learner taps the button) */
+async function fillSRBox(st){
+ const box=$('#srBox');if(!box||!hasSR())return;
+ if(!canCheckLocal()){box.innerHTML=`<div class="note">Speech is recognized by your browser's online service. On-device recognition isn't available in this browser yet.</div>`;return}
+ if(localSR)box.innerHTML=`<div class="trow">🔒 Recognize my voice on this device<button class="tog${S.srLocal!==false?' on':''}" id="tLocal" aria-label="On-device recognition"></button></div><div class="note">Your recordings stay on your device instead of going to your browser's online service.</div>`;
+ else if(st==='downloadable'||st==='downloading')box.innerHTML=`<div class="note">Your browser can recognize French offline, on this device.</div><button class="sbtn" id="bInstall">⬇️ Download offline French recognition</button>`;
+ else if(st)box.innerHTML=`<div class="note">On-device French recognition isn't available here, so your browser's online service is used.</div>`;
+ else box.innerHTML=`<button class="sbtn" id="bCheck">🔒 Check for on-device voice recognition</button><div class="note">Keeps your recordings on your device, if your browser supports it.</div>`;
+ const tl=$('#tLocal');if(tl)tl.onclick=()=>{S.srLocal=S.srLocal===false;save();fillSRBox()};
+ const bc=$('#bCheck');if(bc)bc.onclick=async()=>{bc.textContent='Checking…';fillSRBox(await checkLocalSR())};
+ const bi=$('#bInstall');if(bi)bi.onclick=async()=>{bi.textContent='Downloading…';const ok=await installLocalSR();toast(ok?'✅ Offline French recognition ready':'Download not available right now');fillSRBox(ok?'available':'unavailable')};
+}
