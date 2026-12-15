@@ -56,7 +56,21 @@ async function shadowScene(el,it){
    const r=await hear({onInterim:t=>{txt.textContent=`🎙️ “${t}”`}});b.classList.remove('yourturn');
    if(el._token!==token)return;if(skipLine)break;
    if(r.alts&&r.alts.length){const sc=scoreSpeech(fr,r.alts);b.querySelector('.fr').innerHTML=wordsHTML(sc.words);ok=sc.pass;tries++;
-    if(!ok&&tries<2){txt.textContent='Almost! Listen again…';await speak(fr,s.lvl,s.chars[who],who)}}
+    if(!ok&&tries<2){
+     const fw=fixableWords(sc);
+     if(fw){   // fix just the red word(s) first, then one more full try
+      for(let wt=0;wt<2&&!skipLine&&el._token===token;wt++){
+       txt.textContent=`🎯 Just say: “${fw.join(' ')}”`;await speak(fw.join(', '),s.lvl);
+       if(el._token!==token||skipLine)break;
+       const rw=await hear({onInterim:t=>{txt.textContent=`🎙️ “${t}”`}});
+       if(el._token!==token)return;
+       if(rw.alts&&rw.alts.length&&scoreWordFix(fw,rw.alts).pass){txt.textContent='💪 Got it! Now the whole line…';S.xp+=1;await wait(700);break}
+       if(rw.error&&!rw.alts){break}
+      }
+      if(el._token!==token)return;if(skipLine)break;
+      b.querySelector('.fr').innerHTML=nb(fr);
+     }else{txt.textContent='Almost! Listen again…';await speak(fr,s.lvl,s.chars[who],who)}
+    }}
    else if(['not-allowed','service-not-allowed','audio-capture','language-not-supported','network','unsupported'].includes(r.error)){el._token=null;end(srErrorText(r.error));return}
    else{tries++;txt.textContent="Didn't catch that…";await wait(900)}
   }

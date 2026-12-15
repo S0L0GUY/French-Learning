@@ -4,7 +4,7 @@ function updateHud(){
  const L=LEVELS[S.level];
  if(S.mode&&S.mode!=='feed'){const M=MODES[S.mode];$('#lvl').textContent=`${M.icon} ${M.name}`;$('#progbar').style.width=Math.round(modeProgress(S.mode)*100)+'%'}
  else{$('#lvl').textContent=`${S.level} · ${L.cefr} · ${L.name}`;
- const pr=levelProgress(S.level);$('#progbar').style.width=Math.round(Math.min(1,S.level<MAXLVL?pr/UNLOCK:pr)*100)+'%'}
+ const pr=levelProgress(S.level);$('#progbar').style.width=Math.round(pr*100)+'%'}
  $('#stats').textContent=`🔥 ${S.streak} · ⭐ ${S.xp}`;
  if($('#sheet').classList.contains('open'))renderSheet();
 }
@@ -16,7 +16,7 @@ function renderSheet(){
  const noFr=hasTTS()&&voicesLoaded&&!frVoice;
  $('#sheetIn').innerHTML=`<h3>Ta progression</h3>
   <div class="note">⭐ ${S.xp} XP · 🔥 ${S.streak}-day streak · ${Object.values(S.ph).filter(p=>p.m>=0.6).length}/${Object.keys(PH).length} phrases mastered</div>
-  <h4>Levels</h4>${rows}<div class="note">A level unlocks when you've mastered ${UNLOCK*100}% of the phrases in the level before it.</div>
+  <h4>Levels</h4>${rows}<div class="note">The next level unlocks when you've mastered ${UNLOCK_CAP} phrases of your current level (fewer for small levels). Unseen scenes from earlier levels keep showing up too.</div>
   <button class="sbtn" id="bPick">🎚️ Change my level</button>
   <h4>📖 Grammar notebook</h4>${(()=>{const gs=GRAM.filter(g=>S.gram[g.id]||g.lvl<=S.level);return gs.length?gs.map(g=>`<details class="nb"><summary>Niv. ${g.lvl} · ${esc(g.title)}</summary><p>${g.rule}</p>${g.ex.map(([f,e])=>`<p><b>${nb(f)}</b> = ${esc(e)}</p>`).join('')}</details>`).join(''):'<div class="note">Grammar bites show up here as you unlock levels.</div>'})()}
   <h4>Settings</h4>

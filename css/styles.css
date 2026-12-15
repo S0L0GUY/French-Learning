@@ -173,4 +173,11 @@ details.nb p{margin:6px 0;font-size:14px;line-height:1.45}
 .shadowing .head{visibility:hidden}
 .bubble.yourturn{outline:3px solid var(--sun);outline-offset:2px}
 .bubble.passed::after{content:' ✅'}
+
+/* fix-the-red-word step */
+.fixbox{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:rgba(255,216,77,.14);border:2px solid rgba(255,216,77,.5);text-align:center}
+.fixlbl{font-size:14px;opacity:.9}
+.fixw{font-size:28px;font-weight:700;margin:6px 0}
+.fixrow{display:flex;justify-content:center;align-items:center;gap:16px}
+.linkbtn{all:unset;cursor:pointer;font-size:13px;text-decoration:underline;opacity:.85}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}

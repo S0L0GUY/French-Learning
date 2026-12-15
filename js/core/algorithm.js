@@ -11,9 +11,9 @@ function pickScene(){
   const r=S.sc[s.id];const views=r?r.views:0;let w=0,reason='new';
   if(s.lvl<=S.level){
    const weak=s.keys.reduce((a,[fr])=>a+(1-getM(norm(fr))),0)/s.keys.length;
-   if(!views)w=s.lvl===S.level?4:(S.placed&&s.lvl<S.placed?0.4/Math.pow(S.placed-s.lvl,2):2.5);
+   if(!views)w=s.lvl===S.level?4:(S.placed&&s.lvl<S.placed?0.4/Math.pow(S.placed-s.lvl,2):2.5/Math.pow(1+S.level-s.lvl,1.5));   // unseen older scenes still appear, less often the further back they are
    else{w=0.15+weak*(struggling?3:1.6);reason='review';if(s.lvl<S.level&&!struggling)w*=0.7}
-  }else if(s.lvl===S.level+1&&!views&&!struggling&&cur>=0.4){w=0.35;reason='peek'}
+  }else if(s.lvl===S.level+1&&!views&&!struggling&&cur>=0.65){w=0.35;reason='peek'}
   if(!w)continue;
   if(r){if(r.liked)w*=1.3;w*=Math.pow(0.55,r.boring)}
   c.push({scene:s,w,reason});
@@ -91,6 +91,6 @@ function pickQuiz(){
  return buildQuestion(PH[id]);
 }
 function checkLevelUp(){
- if(S.level<MAXLVL&&levelProgress(S.level)>=UNLOCK){S.level++;save();insertAfterActive({type:'levelup',level:S.level});updateHud()}
- else if(S.level===MAXLVL&&!S.finale&&levelProgress(MAXLVL)>=UNLOCK){S.finale=true;save();insertAfterActive({type:'finale'})}
+ if(S.level<MAXLVL&&levelProgress(S.level)>=1){S.level++;save();insertAfterActive({type:'levelup',level:S.level});updateHud()}
+ else if(S.level===MAXLVL&&!S.finale&&levelProgress(MAXLVL)>=1){S.finale=true;save();insertAfterActive({type:'finale'})}
 }

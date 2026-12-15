@@ -17,6 +17,9 @@ const P=id=>S.ph[id]||(S.ph[id]={m:0,seen:0,q:0,lastQ:-99,wrong:0});
 const SC=id=>S.sc[id]||(S.sc[id]={views:0,replays:0,liked:false,boring:0});
 (function streak(){const d=new Date(),k=d.toDateString();if(S.day===k)return;const y=new Date(d-864e5).toDateString();S.streak=S.day===y?S.streak+1:1;S.day=k;save()})();
 
-const levelProgress=l=>{const list=PH_BY_LVL(l);return list.filter(p=>getM(p.id)>=0.6).length/list.length};
-const UNLOCK=0.6;
+/* A level unlocks when you've mastered 60% of its phrases, capped at 45 phrases,
+   so bigger levels don't take longer. levelProgress = 0..1 toward that target. */
+const UNLOCK=0.6,UNLOCK_CAP=45;
+const levelCounts=l=>{const list=PH_BY_LVL(l);const done=list.filter(p=>getM(p.id)>=0.6).length;return{done,total:list.length,target:Math.max(1,Math.min(Math.ceil(list.length*UNLOCK),UNLOCK_CAP))}};
+const levelProgress=l=>{const c=levelCounts(l);return Math.min(1,c.done/c.target)};
 function recentAccuracy(){const q=S.quiz.slice(-6);return q.length<3?null:q.reduce((a,b)=>a+b,0)/q.length}

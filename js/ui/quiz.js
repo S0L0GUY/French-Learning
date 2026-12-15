@@ -152,11 +152,36 @@ function renderSpeak(el,q,box){
  box.querySelector('[data-pause]').onclick=()=>{S.speakPauseUntil=Date.now()+3600e3;save();toast('🙊 No speaking exercises for 1 hour');skip()};
  const kb=box.querySelector('[data-kbd]');if(kb)kb.onclick=()=>{stopListening();q.kbd=true;renderSpeak(el,q,box)};
  const mb=box.querySelector('[data-mic]');if(mb)mb.onclick=()=>{q.kbd=false;S.srNet=false;save();renderSpeak(el,q,box)};
+ /* stages: 'full' → (red words?) 'word' → 'final' full sentence */
+ if(!q.stage)q.stage='full';
+ const fixbox=document.createElement('div');fixbox.className='fixbox';fixbox.hidden=true;
+ box.querySelector('.qsub').after(fixbox);
+ let fixWords=null,wordTries=0;
+ const showFix=()=>{fixbox.hidden=false;fixbox.innerHTML=`<div class="fixlbl">🎯 Just say ${fixWords.length>1?'these words':'this word'}:</div>
+   <div class="fixw">${fixWords.map(w=>`<span>${esc(w)}</span>`).join(' ')}</div>
+   <div class="fixrow"><button class="speakbig sm" data-hearw aria-label="Hear the word">🔊</button><button class="linkbtn" data-skipw>Skip to the full sentence →</button></div>`;
+  fixbox.querySelector('[data-hearw]').onclick=()=>speak(fixWords.join(', '),p.lvl);
+  fixbox.querySelector('[data-skipw]').onclick=()=>toFinal(false);
+  setTimeout(()=>{if(q.stage==='word')speak(fixWords.join(', '),p.lvl)},300)};
+ const toFinal=fixed=>{q.stage='final';q.usedFix=true;fixbox.hidden=true;wfb.innerHTML=nb(p.fr);
+  fb.innerHTML=fixed?'💪 Got it! Now say the <b>whole sentence</b> again.':'Now say the <b>whole sentence</b> again.';
+  heard.textContent='Tap the mic, say it, then tap again';};
  const judge=alts=>{
+  if(q.stage==='word'){
+   const r=scoreWordFix(fixWords,alts);fixbox.querySelector('.fixw').innerHTML=wordsHTML(r.words);heard.textContent=`Heard: “${r.text}”`;
+   if(r.pass){S.xp+=2;return toFinal(true)}
+   if(++wordTries<3){fb.innerHTML='Almost! Listen 🔊 and try just the word again.'}else toFinal(false);
+   return;
+  }
   const r=scoreSpeech(p.fr,alts);wfb.innerHTML=wordsHTML(r.words);
   heard.textContent=`Heard: “${r.text}”`;
-  if(r.pass){q.answered=true;phraseDone(el,q,true,r.sim>=0.95?null:'Close enough! The red words could be clearer.')}
-  else if(++tries<2){fb.innerHTML='Not quite. The red words need work. Listen 🔊 and try again!'}
+  if(r.pass){q.answered=true;
+   if(q.stage==='final')return phraseDone(el,q,true,'Fixed it! 💪 Great work.',0.85);   // a little less credit than a first-try pass
+   return phraseDone(el,q,true,r.sim>=0.95?null:'Close enough! The red words could be clearer.')}
+  if(q.stage==='final'){q.answered=true;return phraseDone(el,q,false)}
+  const fw=kbd?null:fixableWords(r);
+  if(fw){fixWords=fw;q.stage='word';fb.innerHTML='So close! Let\'s fix just the red part.';showFix();return}
+  if(++tries<2){fb.innerHTML='Not quite. The red words need work. Listen 🔊 and try again!'}
   else{q.answered=true;phraseDone(el,q,false)}
  };
  if(kbd&&q.netNote)heard.textContent=q.netNote;

@@ -114,3 +114,24 @@ function scoreSpeech(target,alts){
  return{text:best.text,sim:best.sim,words,ratio,pass:missed===0||(real.length>=5&&missed===1&&best.sim>=0.85)};
 }
 const wordsHTML=words=>words.map((x,i)=>x.ok===null?(i?'\u00a0':'')+esc(x.w):(i?' ':'')+`<span class="w ${x.ok?'ok':'bad'}">${esc(x.w)}</span>`).join('');
+
+/* ---------- fixing just the red words ----------
+   Single words are harder for recognizers (no context), so this check is more
+   forgiving: small spelling differences and silent endings are ignored. */
+const silentEnd=w=>w.replace(/(ent|es|s|t|d|x|e)$/,'');
+function scoreWordFix(targetWords,alts){
+ let best=null;
+ for(const raw of alts){
+  const heard=wordKey(digitsToWords(raw)).split(' ').filter(Boolean);
+  const marks=targetWords.map(w=>{const parts=wordKey(w).split(' ').filter(Boolean);
+   return{w,ok:parts.every(p=>heard.some(h=>h===p||lev(h,p)<=(p.length>=5?2:1)||(silentEnd(h)&&silentEnd(h)===silentEnd(p))||(h.includes("'")&&h.split("'").includes(p))||(p.includes("'")&&p.split("'").pop()===h)))}});
+  const n=marks.filter(m=>m.ok).length;
+  if(!best||n>best.n)best={text:raw,marks,n};
+ }
+ return{text:best.text,words:best.marks,pass:best.n===targetWords.length};
+}
+/* when is the "just say the red word" step worth it? sentence of 4+ words, at most half red */
+function fixableWords(result){
+ const real=result.words.filter(x=>x.ok!==null),red=real.filter(x=>!x.ok);
+ return real.length>=4&&red.length>=1&&red.length<=Math.max(1,Math.floor(real.length/2))?red.map(x=>x.w.replace(/[!?.,;:…«»"“”]+$/,'').replace(/^[«"“]+/,'')):null;
+}
