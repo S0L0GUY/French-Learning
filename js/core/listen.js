@@ -25,13 +25,32 @@ async function installLocalSR(){
    after the app's own voice so it isn't recorded, and one silent restart if the
    browser stops instantly (a common mobile glitch). */
 let currentRec=null,currentStop=null,currentAbort=null;
+
+/* ---------- "the app is listening" indicator (shared by every mic feature) ----------
+   red glowing frame around the app + a pill at the top with moving bars and the
+   words heard so far. Tap the pill to finish. */
+function listenUI(state,text){
+ const app=document.getElementById('app');if(!app)return;
+ let pill=document.getElementById('listenPill');
+ if(!pill){pill=document.createElement('button');pill.id='listenPill';pill.type='button';
+  pill.innerHTML='<span class="lp-dot"></span><span class="lp-bars"><i></i><i></i><i></i><i></i><i></i></span><span class="lp-txt"></span>';
+  pill.onclick=()=>finishListening();app.appendChild(pill)}
+ app.classList.toggle('mic-ready',state==='ready');
+ app.classList.toggle('mic-on',state==='on');
+ pill.classList.toggle('heard',!!text);
+ const t=pill.querySelector('.lp-txt');
+ if(state==='ready')t.textContent='Get ready…';
+ else if(state==='on')t.textContent=text?`“${text}” · tap when done`:'Listening… speak now';
+ pill.setAttribute('aria-label',state==='on'?'Listening. Tap when you are done.':'');
+ if(state==='on'&&text){pill.classList.remove('bump');void pill.offsetWidth;pill.classList.add('bump')}
+}
 function listenOnce(opts){
  opts=opts||{};
  return new Promise(res=>{
   const C=SRClass();if(!C)return res({error:'unsupported'});
   let rec,done=false,lastErr=null,finalTxt='',interimTxt='',alts=[],heardAny=false,restarts=0,startedAt=0,userStopped=false;
   let silenceT=null,maxT=null;
-  const fin=r=>{if(done)return;done=true;clearTimeout(silenceT);clearTimeout(maxT);currentRec=currentStop=currentAbort=null;res(r)};
+  const fin=r=>{if(done)return;done=true;clearTimeout(silenceT);clearTimeout(maxT);currentRec=currentStop=currentAbort=null;listenUI('off');res(r)};
   const text=()=>(finalTxt+' '+interimTxt).replace(/\s+/g,' ').trim();
   const softStop=()=>{userStopped=true;try{rec&&rec.stop()}catch(e){fin(result())}};
   const result=()=>{const t=text();if(t){const list=[t,...alts.filter(a=>a&&a!==t)];return{alts:list,local:!!(rec&&rec.processLocally)}}return{error:lastErr||'no-speech',local:!!(rec&&rec.processLocally)}};
@@ -44,6 +63,7 @@ function listenOnce(opts){
     finalTxt=f;interimTxt=i;
     if(e.results.length===1&&e.results[0].isFinal!==false){alts=[...e.results[0]].map(x=>x.transcript)}
     if(opts.onInterim)opts.onInterim(text());
+    listenUI('on',text());
     clearTimeout(silenceT);silenceT=setTimeout(softStop,interimTxt?2200:1300);   // finish after a pause
    };
    rec.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech')lastErr=e.error;else if(e.error==='aborted'&&!userStopped)lastErr=lastErr||'aborted'};
@@ -53,11 +73,14 @@ function listenOnce(opts){
     fin(result());
    };
    startedAt=performance.now();
-   try{rec.start();currentRec=rec}catch(e){lastErr='start-failed';fin(result())}
+   try{rec.start();currentRec=rec;
+    if(!restarts){listenUI('on');try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}}   // short buzz on phones
+   }catch(e){lastErr='start-failed';fin(result())}
   };
   currentStop=softStop;currentAbort=()=>{userStopped=true;lastErr='aborted';try{rec&&rec.abort()}catch(e){}fin({error:'aborted'})};
   maxT=setTimeout(softStop,15000);
   stopSpeech();
+  listenUI('ready');
   setTimeout(()=>{if(!done)start()},opts.delay==null?450:opts.delay);   // let the app's own voice finish first
  });
 }

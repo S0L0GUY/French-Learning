@@ -192,7 +192,7 @@ function renderSpeak(el,q,box){
   if(q.answered)return;
   if(mic.classList.contains('listening')){heard.textContent='Checking…';finishListening();return}   // second tap = done
   mic.classList.add('listening');mic.textContent='⏹';mic.setAttribute('aria-label','Tap when you are done');
-  heard.textContent='🎙️ Listening… speak now, then tap ⏹';fb.innerHTML='';
+  heard.innerHTML='Speak when the screen glows <b class="listen-now">red</b>, then tap ⏹';fb.innerHTML='';
   const r=await hear({onInterim:t=>{heard.textContent=`🎙️ “${t}”`}});
   mic.classList.remove('listening');mic.textContent='🎤';mic.setAttribute('aria-label','Tap, then speak');
   if(q.answered||!el.isConnected)return;
